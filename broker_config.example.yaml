@@ -1,0 +1,122 @@
+# ============================================================
+# Token Broker - broker_config.yaml (example / template)
+# Copy to /data/broker_config.yaml and customize.
+# ============================================================
+#
+# PHILOSOPHY: Every endpoint URL, app version string, client ID,
+# scope, and region-specific constant is configurable here.
+# When a service changes (Mazda bumps app version, EU endpoint
+# changes, new OAuth flow) — edit this file and restart.
+# No HA add-on update needed.
+
+# Admin key for /v1/admin/* endpoints.
+# Generate a strong one: python3 -c "import secrets; print(secrets.token_urlsafe(32))"
+admin_key: "CHANGE_ME_use_a_strong_random_key"
+
+# ============================================================
+# Providers
+# ============================================================
+providers:
+
+  # ----------------------------------------------------------
+  # Mazda Connected Services
+  # ----------------------------------------------------------
+  mazda:
+    type: mazda
+    label: "Mazda Connected Services"
+
+    # Region: NA (North America), EU (Europe), JP (Japan)
+    region: NA
+
+    # Endpoint overrides — ALL are optional.
+    # Leave out any key to use the built-in default for your region.
+    # Update these without reinstalling the add-on.
+    endpoints:
+      # Bump this when Mazda rejects with "app update required"
+      # Check the MyMazda app version in the App Store / Play Store
+      app_version: "9.0.8"
+
+      # Region-specific API base URL
+      # NA default:  https://ptznwbh8.mazda.com/appapi/v1/
+      # EU default:  https://rz97suam.mazda.com/appapi/v1/  (reported broken early 2026)
+      # JP default:  https://wcs23lbfa.mazda.com/appapi/v1/
+      # Uncomment and update if your region's URL has changed:
+      # usher_url: "https://ptznwbh8.mazda.com/appapi/v1/"
+      # base_url:  "https://ptznwbh8.mazda.com/appapi/v1/"
+
+      # OAuth2 endpoints (same for all regions currently):
+      # oauth_auth_url:  "https://mazda.b2clogin.com/mazda.onmicrosoft.com/B2C_1A_signup_signin/oauth2/v2.0/authorize"
+      # oauth_token_url: "https://mazda.b2clogin.com/mazda.onmicrosoft.com/B2C_1A_signup_signin/oauth2/v2.0/token"
+      # oauth_client_id: "3de8c9a2-56eb-4e13-a8ba-b4bfd1b57e68"
+      # oauth_redirect:  "msauth.com.interrait.mymazda://auth"
+      # oauth_scope:     "openid offline_access https://mazda.onmicrosoft.com/34a272f6-373e-462e-85de-abde3a25d7c1/Vehicle.ReadWrite"
+
+      # Device fingerprint — generated once if left blank
+      # device_id: ""
+
+    # Proactively refresh token when within this many minutes of expiry
+    refresh_threshold_minutes: 30
+
+  # ----------------------------------------------------------
+  # Duke Energy
+  # ----------------------------------------------------------
+  duke_energy:
+    type: duke_energy
+    label: "Duke Energy"
+
+    # How long a browser session cookie is typically valid
+    session_max_age_hours: 6
+
+    # Refresh (re-login) when within this many minutes of expiry
+    refresh_threshold_minutes: 60
+
+  # ----------------------------------------------------------
+  # YouTube Music (manual cookie)
+  # ----------------------------------------------------------
+  ytmusic:
+    type: manual_cookie
+    label: "YouTube Music"
+
+    # Estimate of how long cookies stay valid before Google invalidates them
+    max_age_hours: 168    # 7 days
+
+    # Alert this many minutes before estimated expiry
+    refresh_threshold_minutes: 1440   # 24 hours
+
+  # ----------------------------------------------------------
+  # Generic OAuth2 example (Spotify, Google, any RFC 6749 service)
+  # ----------------------------------------------------------
+  # spotify:
+  #   type: oauth2
+  #   label: "Spotify"
+  #   endpoints:
+  #     token_url: "https://accounts.spotify.com/api/token"
+  #     client_id: "your_spotify_client_id"
+  #     client_secret: "your_spotify_client_secret"
+  #     scope: "user-read-playback-state user-modify-playback-state"
+  #     auth_method: "basic"    # Spotify uses HTTP Basic auth for token requests
+  #   refresh_threshold_minutes: 10
+
+
+# ============================================================
+# Clients
+# ============================================================
+# Each client gets a client_id + api_key and can only access
+# providers in their `grants` list.
+#
+# RECOMMENDED: Create clients via the admin API instead of here.
+# API-created clients use bcrypt-hashed keys. Config-file clients
+# with plaintext keys are only for bootstrapping.
+#
+# curl -X POST http://homeassistant.local:8765/v1/admin/clients \
+#   -H "X-Admin-Key: your_admin_key" \
+#   -H "Content-Type: application/json" \
+#   -d '{"label": "Mazda Integration", "grants": ["mazda"], "read_only": true}'
+
+clients:
+  # Example bootstrap client (replace api_key immediately after first start)
+  # tb-bootstrap-client:
+  #   label: "Bootstrap (delete after setup)"
+  #   api_key: "replace_with_strong_random_key"
+  #   grants: ["*"]       # All providers
+  #   read_only: false
